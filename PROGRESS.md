@@ -3,16 +3,21 @@
 Обновляется после каждой задачи. Источник задач — `docs/ROADMAP-BACKEND.md`.
 
 ## Текущая веха
-Порядок работ с 09.12.2026: сначала сценарий «гость читает урок» (API-07), затем аккаунты. См. «Порядок работ» в `docs/ROADMAP-BACKEND.md`.
+Порядок работ с 09.12.2026: сценарий «гость читает урок» готов со стороны API (API-07), следующая — API-03 (аккаунты). См. «Порядок работ» в `docs/ROADMAP-BACKEND.md`.
 
 ## В работе
 —
 
 ## Завершено
+- **API-07** · 2026-12-09 · Модуль `access`: чистые правила в `access.rules.ts` (чтение, сдача по порядку, состояния уроков, эталон, порядок уроков) с табличными тестами по `DOMAIN-SHARED.md` §5 и `AccessService`. Хелпер `pickTranslation` с откатом на опубликованный русский. Пять эндпоинтов каталога (`catalog_listTracks`, `catalog_getTrack`, `catalog_getCourse`, `catalog_getLesson`, `catalog_getSitemap`) с `?locale=`, ошибки описаны в OpenAPI через `@ApiErrors`. Декораторы `@Public`, `@OptionalAuth`, `@CurrentUser` — пока без `SessionGuard`, пользователь всегда гость. e2e: 12 сценариев каталога на реальной БД. Фабрики `test/factories.ts`, `resetDb` в `test/setup.ts`.
 - **API-01** · 2026-09-15 · Каркас NestJS-бэкенда: конфиг с zod-валидацией, Prisma-клиент через `@prisma/adapter-pg` (без миграции — это API-02), Swagger (`/api/docs`, `/api/docs-json`), `nestjs-pino`, глобальный `ValidationPipe` + `AllExceptionsFilter` → `{code, message, details?}`, `GET /api/v1/health` с реальной проверкой БД, docker-compose (postgres + mailpit), Dockerfile, CI (lint/typecheck/test/build), README. Юнит-тест на `HealthService`, e2e-харнес (`configureApp`, `test/setup.ts`, `health.e2e-spec.ts`). Слита в `main` 09.12.2026 (PR #1).
 - **API-02** · 2026-09-18 · Первая миграция `init` (применена к `edu_api` и `edu_test`), идемпотентный `prisma/seed.ts`: администратор из `ADMIN_EMAIL`/`ADMIN_PASSWORD`, направление `frontend`, бесплатный `demo-js` (модуль, 2 урока по 1 заданию, у первого урока — ru+en переводы для проверки отката, у второго — только ru), платный `demo-paid` (2 урока, первый — превью). Ветка `task/API-02` от `task/API-01` (тот PR ещё не смёржен). `migrate`+`seed` проверены на реальной БД; повторный `seed` не создаёт дублей (сверял количество строк до/после). Перебазирована на `main` и слита 09.12.2026 (PR #2).
 
 ## Принятые решения
+- **API-07: скрытые модули и уроки не участвуют в порядке.** Урок или модуль без опубликованного перевода (ни на нужном языке, ни на русском) не виден, не считается в `lessonsCount` и не блокирует следующий урок: «предыдущий урок» — предыдущий видимый.
+- **API-07: `state` у гостя — `null`.** Состояния уроков по `DOMAIN-SHARED.md` §5.4 есть только у вошедшего пользователя. `hasAccess` у гостя: бесплатный курс — `true`, платный — `false`.
+- **API-07: sitemap отдаёт ещё и направления** (`tracks: string[]`), не только курсы и уроки: фронтенду нужны страницы направлений в `sitemap.xml` (WEB-05). Видимость для sitemap считается по русскому языку: при откате на русский страница существует на всех трёх языках.
+- **API-07: `@ApiErrors` и `ErrorResponseDto`.** Декоратор группирует коды по HTTP-статусу (несколько 403 — один ответ с перечнем кодов), статусы взяты из `DOMAIN-SHARED.md` §6. Схема ошибки — `ErrorResponseDto` с перечислением `ErrorCode`, чтобы фронтенд получил типизированный код.
 - **09.12.2026: CI не проходил ни разу.** `pnpm/action-setup@v4` падал с «No pnpm version is specified» — добавлен `packageManager: pnpm@10.28.0` в `package.json`. На GitHub нет `.env`, из-за чего `prisma.config.ts` падал на `DATABASE_URL` — в CI добавлен шаг `cp .env.example .env`. e2e в CI не запускались — добавлен сервис `postgres:17-alpine` (порт 5433, база `edu_test`) и шаг `pnpm test:e2e`. Теперь CI проверяет lint, типы, юнит- и e2e-тесты, сборку.
 - **09.12.2026: порядок работ изменён владельцем** — API-07 раньше аккаунтов. Как каталог работает без сессий — в тексте API-07.
 - **09.12.2026: слияние PR** — агент сливает сам при зелёном CI, кроме аутентификации, безопасности, миграций БД и развёртывания (`docs/EXECUTION-BACKEND.md`, «Слияние PR»).
