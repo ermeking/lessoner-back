@@ -26,6 +26,26 @@ const STATUS_FALLBACK_CODE: Partial<Record<number, ErrorCode>> = {
   [HttpStatus.TOO_MANY_REQUESTS]: ErrorCode.RATE_LIMITED,
 };
 
+/**
+ * body-parser rejects a bad body before any handler runs, with its own error type
+ * (not a Nest HttpException): `entity.too.large` (413) or `entity.parse.failed` (400).
+ */
+export function bodyParserFailure(
+  exception: unknown,
+): { status: HttpStatus; code: ErrorCode } | null {
+  if (typeof exception !== 'object' || exception === null) return null;
+  const { type, status } = exception as { type?: unknown; status?: unknown };
+  if (typeof type !== 'string' || !type.startsWith('entity.')) return null;
+  if (type === 'entity.too.large' || status === HttpStatus.PAYLOAD_TOO_LARGE) {
+    return {
+      status: HttpStatus.PAYLOAD_TOO_LARGE,
+      code: ErrorCode.PAYLOAD_TOO_LARGE,
+    };
+  }
+  // Malformed JSON, an unsupported charset or encoding: the client sent something unreadable.
+  return { status: HttpStatus.BAD_REQUEST, code: ErrorCode.VALIDATION_ERROR };
+}
+
 @Catch()
 export class AllExceptionsFilter implements ExceptionFilter {
   private readonly logger = new Logger(AllExceptionsFilter.name);
@@ -45,6 +65,15 @@ export class AllExceptionsFilter implements ExceptionFilter {
       response
         .status(status)
         .json({ code, message: exception.message } satisfies ErrorResponseBody);
+      return;
+    }
+
+    const parsed = bodyParserFailure(exception);
+    if (parsed) {
+      response.status(parsed.status).json({
+        code: parsed.code,
+        message: parsed.code,
+      } satisfies ErrorResponseBody);
       return;
     }
 
