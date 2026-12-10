@@ -15,5 +15,9 @@ export function isAllowedOrigin(
   appUrl: string,
 ): boolean {
   if (!origin) return false;
-  return origin === new URL(appUrl).origin;
+  const expected = new URL(appUrl).origin;
+  // A misconfigured APP_URL has the opaque origin "null", which a sandboxed iframe or
+  // a file:// page also sends. It must never match.
+  if (expected === 'null') return false;
+  return origin === expected;
 }

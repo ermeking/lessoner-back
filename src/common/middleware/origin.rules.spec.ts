@@ -29,6 +29,10 @@ describe('isAllowedOrigin', () => {
     expect(isAllowedOrigin(origin, appUrl)).toBe(expected);
   });
 
+  it('Origin: null не проходит даже при неверно заданном APP_URL без схемы http(s)', () => {
+    expect(isAllowedOrigin('null', 'localhost:3001')).toBe(false);
+  });
+
   it('APP_URL со слешем и путём сравнивается по origin', () => {
     expect(isAllowedOrigin('https://example.kg', 'https://example.kg/')).toBe(
       true,
