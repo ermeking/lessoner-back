@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { UsersModule } from './modules/users/users.module';
 
 @Module({
   imports: [
@@ -26,6 +27,8 @@ import { CatalogModule } from './modules/catalog/catalog.module';
           'req.headers.cookie',
           'req.headers.authorization',
           'req.body.password',
+          'req.body.currentPassword',
+          'req.body.newPassword',
           'res.headers["set-cookie"]',
         ],
       },
@@ -37,6 +40,7 @@ import { CatalogModule } from './modules/catalog/catalog.module';
     AuthModule,
     HealthModule,
     CatalogModule,
+    UsersModule,
   ],
   providers: [
     // Order matters: limits → session → roles (docs/ARCHITECTURE-BACKEND.md, section 4).
