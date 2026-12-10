@@ -8,10 +8,13 @@ import { OriginMiddleware } from './common/middleware/origin.middleware';
 import { ConfigModule } from './config/config.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { AdminContentModule } from './modules/admin-content/admin-content.module';
+import { AdminUsersModule } from './modules/admin-users/admin-users.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 import { LearningModule } from './modules/learning/learning.module';
+import { ReportsModule } from './modules/reports/reports.module';
+import { StatsModule } from './modules/stats/stats.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -45,6 +48,9 @@ import { UsersModule } from './modules/users/users.module';
     LearningModule,
     UsersModule,
     AdminContentModule,
+    AdminUsersModule,
+    ReportsModule,
+    StatsModule,
   ],
   providers: [
     // Order matters: limits → session → roles (docs/ARCHITECTURE-BACKEND.md, section 4).
