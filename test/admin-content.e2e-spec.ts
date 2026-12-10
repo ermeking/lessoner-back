@@ -1726,6 +1726,40 @@ describe('admin-content: контент и переводы (e2e)', () => {
       ).toEqual([0, 0, 0, 0]);
     });
 
+    it('урок с чужим прогрессом, но без сдач, удалить нельзя: внешний ключ, прогресс не пропадает', async () => {
+      const { lesson } = await mkChain();
+      const student = await createUser(app, { role: 'STUDENT' });
+      await prisma.lessonProgress.create({
+        data: {
+          userId: student.id,
+          lessonId: lesson.id,
+          status: 'COMPLETED',
+          completedAt: new Date(),
+        },
+      });
+
+      const res = await call('delete', `/admin/lessons/${lesson.id}`, editor);
+
+      expect(res.status).toBe(409);
+      expect(await prisma.lesson.count()).toBe(1);
+      expect(await prisma.lessonProgress.count()).toBe(1);
+    });
+
+    it('курс с выданным доступом удалить нельзя: внешний ключ, доступ не пропадает', async () => {
+      const { course } = await mkChain();
+      const student = await createUser(app, { role: 'STUDENT' });
+      await prisma.accessGrant.create({
+        data: { userId: student.id, courseId: course.id, source: 'MANUAL' },
+      });
+
+      const res = await call('delete', `/admin/courses/${course.id}`, editor);
+
+      // There is no dedicated code for "has access grants" in DOMAIN; the generic 409 is what the API says for now.
+      expect(res.status).toBe(409);
+      expect(await prisma.course.count()).toBe(1);
+      expect(await prisma.accessGrant.count()).toBe(1);
+    });
+
     it('если сдача появилась между проверкой и удалением, срабатывает внешний ключ', async () => {
       const { lesson, exercise } = await mkChain();
       await submit(exercise.id);
