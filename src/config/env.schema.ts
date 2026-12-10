@@ -6,7 +6,9 @@ export const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  APP_URL: z.string().min(1, 'APP_URL is required'),
+  APP_URL: z.url({
+    error: 'APP_URL must be a full URL, e.g. http://localhost:3001',
+  }),
 });
 
 export type Env = z.infer<typeof envSchema>;
