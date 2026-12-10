@@ -9,6 +9,10 @@ import { configureApp } from '../src/configure-app';
 import type { Role } from '../src/generated/prisma/client.js';
 import { SESSION_COOKIE } from '../src/modules/auth/session.rules';
 import { SessionService } from '../src/modules/auth/session.service';
+import {
+  GOOGLE_OAUTH_SETTINGS,
+  type GoogleOAuthSettings,
+} from '../src/modules/auth/google/google-oauth.client';
 import { MAIL_TRANSPORT } from '../src/modules/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createUser, type UserFixtureOptions } from './factories';
@@ -18,7 +22,11 @@ import { FakeMailTransport } from './fake-mail-transport';
 export const ORIGIN = new URL(process.env.APP_URL!).origin;
 
 export async function createTestApp(
-  options: { controllers?: Type<unknown>[] } = {},
+  options: {
+    controllers?: Type<unknown>[];
+    /** Settings of a mock Google; by default sign-in with Google is off, whatever .env says. */
+    google?: GoogleOAuthSettings;
+  } = {},
 ): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
@@ -27,6 +35,9 @@ export async function createTestApp(
     // Letters never leave the process in tests.
     .overrideProvider(MAIL_TRANSPORT)
     .useValue(new FakeMailTransport())
+    // Nor does the real Google ever get called.
+    .overrideProvider(GOOGLE_OAUTH_SETTINGS)
+    .useValue(options.google ?? null)
     .compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
