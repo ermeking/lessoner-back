@@ -5,7 +5,7 @@ import {
   encodeFlowCookie,
   GOOGLE_FLOW_COOKIE,
 } from '../src/modules/auth/google/google-flow.cookie';
-import type { MeResponseDto } from '../src/modules/auth/dto/me-response.dto';
+import type { MeResponseDto } from '../src/common/dto/me-response.dto';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createUser } from './factories';
 import { MockGoogle, type MockGoogleAccount } from './mock-google';
