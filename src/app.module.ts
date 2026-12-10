@@ -10,6 +10,7 @@ import { PrismaModule } from './prisma/prisma.module';
 import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
+import { LearningModule } from './modules/learning/learning.module';
 import { UsersModule } from './modules/users/users.module';
 
 @Module({
@@ -40,6 +41,7 @@ import { UsersModule } from './modules/users/users.module';
     AuthModule,
     HealthModule,
     CatalogModule,
+    LearningModule,
     UsersModule,
   ],
   providers: [
