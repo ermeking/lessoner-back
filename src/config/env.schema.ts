@@ -6,7 +6,11 @@ export const envSchema = z.object({
     .default('development'),
   PORT: z.coerce.number().int().positive().default(3000),
   DATABASE_URL: z.string().min(1, 'DATABASE_URL is required'),
-  APP_URL: z.string().min(1, 'APP_URL is required'),
+  // http(s) only: "localhost:3001" parses as a URL with the scheme "localhost:" and an opaque origin.
+  APP_URL: z.url({
+    protocol: /^https?$/,
+    error: 'APP_URL must be a full http(s) URL, e.g. http://localhost:3001',
+  }),
 });
 
 export type Env = z.infer<typeof envSchema>;

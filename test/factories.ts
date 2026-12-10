@@ -1,7 +1,9 @@
 import { INestApplication } from '@nestjs/common';
+import argon2 from 'argon2';
 import type {
   CourseAccess,
   Locale,
+  Role,
   TranslationStatus,
 } from '../src/generated/prisma/client.js';
 import { PrismaService } from '../src/prisma/prisma.service';
@@ -136,6 +138,38 @@ export async function createTrack(
           position: index + 1,
         })),
       },
+    },
+  });
+}
+
+export interface UserFixtureOptions {
+  email?: string;
+  name?: string;
+  role?: Role;
+  locale?: Locale;
+  /** Plain password; hashed with argon2id. Without it the user has no password (Google-only). */
+  password?: string;
+  blocked?: boolean;
+  emailVerified?: boolean;
+}
+
+export async function createUser(
+  app: INestApplication,
+  options: UserFixtureOptions = {},
+) {
+  const prisma = app.get(PrismaService);
+  const n = next();
+  return prisma.user.create({
+    data: {
+      email: (options.email ?? `user-${n}@test.local`).toLowerCase(),
+      name: options.name ?? `Пользователь ${n}`,
+      role: options.role ?? 'STUDENT',
+      locale: options.locale ?? 'ru',
+      passwordHash: options.password
+        ? await argon2.hash(options.password, { type: argon2.argon2id })
+        : null,
+      blockedAt: options.blocked ? new Date() : null,
+      emailVerifiedAt: options.emailVerified ? new Date() : null,
     },
   });
 }

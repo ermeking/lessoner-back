@@ -1,12 +1,25 @@
-import { INestApplication } from '@nestjs/common';
+import 'dotenv/config';
+import { INestApplication, Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
+import { ThrottlerStorage } from '@nestjs/throttler';
+import type { ThrottlerStorageService } from '@nestjs/throttler';
 import { AppModule } from '../src/app.module';
 import { configureApp } from '../src/configure-app';
+import type { Role } from '../src/generated/prisma/client.js';
+import { SESSION_COOKIE } from '../src/modules/auth/session.rules';
+import { SessionService } from '../src/modules/auth/session.service';
 import { PrismaService } from '../src/prisma/prisma.service';
+import { createUser, type UserFixtureOptions } from './factories';
 
-export async function createTestApp(): Promise<INestApplication> {
+/** Mutating requests must carry the site's own Origin; tests never skip that check. */
+export const ORIGIN = new URL(process.env.APP_URL!).origin;
+
+export async function createTestApp(
+  options: { controllers?: Type<unknown>[] } = {},
+): Promise<INestApplication> {
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
+    controllers: options.controllers ?? [],
   }).compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
@@ -14,8 +27,22 @@ export async function createTestApp(): Promise<INestApplication> {
   return app;
 }
 
-/** Empties every table except Prisma's migration history. */
+/**
+ * The throttler counts hits in two maps: `storage` and the private sliding-window
+ * `hitExpirations`. Both must be emptied, or counters survive between tests.
+ */
+function resetRateLimits(app: INestApplication): void {
+  const throttler = app.get<ThrottlerStorageService>(ThrottlerStorage);
+  throttler.storage.clear();
+  (
+    throttler as unknown as { hitExpirations: Map<string, unknown> }
+  ).hitExpirations.clear();
+}
+
+/** Empties every table except Prisma's migration history, and the rate-limit counters. */
 export async function resetDb(app: INestApplication): Promise<void> {
+  resetRateLimits(app);
+
   const prisma = app.get(PrismaService);
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
     SELECT tablename FROM pg_tables
@@ -24,4 +51,19 @@ export async function resetDb(app: INestApplication): Promise<void> {
   const list = tables.map((t) => `"public"."${t.tablename}"`).join(', ');
   // Table names come from the system catalog, never from user input.
   await prisma.$executeRawUnsafe(`TRUNCATE ${list} RESTART IDENTITY CASCADE`);
+}
+
+/**
+ * A user with a live session, without going through /auth/login: tests of other
+ * endpoints must not spend the login rate limit or wait for argon2 twice.
+ * `cookie` goes straight into supertest's `.set('Cookie', cookie)`.
+ */
+export async function loginAs(
+  app: INestApplication,
+  role: Role = 'STUDENT',
+  options: UserFixtureOptions = {},
+) {
+  const user = await createUser(app, { ...options, role });
+  const { token } = await app.get(SessionService).create(user.id);
+  return { user, token, cookie: `${SESSION_COOKIE}=${token}` };
 }
