@@ -43,3 +43,19 @@ export function translationWhere(locale: Locale) {
     locale: { in: [...new Set<Locale>([locale, FALLBACK_LOCALE])] },
   };
 }
+
+const LABEL_ORDER: Locale[] = [FALLBACK_LOCALE, 'ky', 'en'];
+
+/**
+ * A label for admin screens, where unpublished texts matter too: the Russian title,
+ * otherwise the first one that exists, in any status. Public pages use pickTranslation instead.
+ */
+export function pickAnyTitle(
+  translations: readonly { locale: Locale; title: string }[],
+): string | null {
+  for (const locale of LABEL_ORDER) {
+    const found = translations.find((t) => t.locale === locale);
+    if (found) return found.title;
+  }
+  return null;
+}
