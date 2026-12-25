@@ -83,9 +83,9 @@ const LOCALES: Locale[] = ['ru', 'ky', 'en'];
 const LOCALE_FILES = LOCALES.map((locale) => `${locale}.md`);
 const NUMBERED = /^(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const IMAGE = /^[\w.-]+\.(?:png|jpe?g|webp|gif|svg)$/i;
-const LESSON_MAX = 200_000;
+const LESSON_MAX = 50_000;
 const STATEMENT_MAX = 20_000;
-const CODE_MAX = 50_000;
+const CODE_MAX = 20_000;
 
 interface NumberedDir {
   dir: string;
