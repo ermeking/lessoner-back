@@ -1,10 +1,11 @@
 {$DOMAIN} {
 	encode zstd gzip
 
+	# "?" sets a header only when the site or the API has not set its own, stricter one.
 	header {
-		Strict-Transport-Security "max-age=31536000"
-		X-Content-Type-Options nosniff
-		Referrer-Policy strict-origin-when-cross-origin
+		?Strict-Transport-Security "max-age=31536000"
+		?X-Content-Type-Options nosniff
+		?Referrer-Policy strict-origin-when-cross-origin
 		-Server
 	}
 
