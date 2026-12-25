@@ -1,0 +1,31 @@
+{$DOMAIN} {
+	encode zstd gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+
+	# Swagger describes the admin panel too; it is for development.
+	@docs path /api/docs /api/docs/* /api/docs-json /api/docs-yaml
+	respond @docs 404
+
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# The name of a picture has the hash of its content, so it can be cached forever.
+	handle_path /media/* {
+		root * /srv/media
+		header Cache-Control "public, max-age=31536000, immutable"
+		# A picture opened on its own (an SVG too) must not run scripts on our domain.
+		header Content-Security-Policy "default-src 'none'; style-src 'unsafe-inline'; sandbox"
+		file_server
+	}
+
+	handle {
+		reverse_proxy web:3000
+	}
+}
