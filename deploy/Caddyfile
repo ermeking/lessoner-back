@@ -9,11 +9,12 @@
 		-Server
 	}
 
-	# Swagger describes the admin panel too; it is for development.
-	@docs path /api/docs /api/docs/* /api/docs-json /api/docs-yaml
-	respond @docs 404
-
 	handle /api/* {
+		# Swagger describes the admin panel too; it is for development.
+		# Inside this block on purpose: outside, Caddy would run `handle` first.
+		@docs path /api/docs /api/docs/* /api/docs-json /api/docs-yaml
+		respond @docs 404
+
 		reverse_proxy api:3000
 	}
 
