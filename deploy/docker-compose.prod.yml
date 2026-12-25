@@ -50,7 +50,7 @@ services:
       GOOGLE_CLIENT_ID:
       GOOGLE_CLIENT_SECRET:
     volumes:
-      - media:/media
+      - media:/app/media
     depends_on:
       postgres:
         condition: service_healthy

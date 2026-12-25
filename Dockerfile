@@ -14,14 +14,14 @@ RUN pnpm build
 
 FROM base AS runtime
 ENV NODE_ENV=production
-ENV MEDIA_DIR=/media
+ENV MEDIA_DIR=/app/media
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 RUN pnpm install --frozen-lockfile --prod && pnpm store prune
 COPY --from=build /app/dist ./dist
 COPY prisma ./prisma
 COPY prisma.config.ts ./
 # The volume with lesson pictures takes the owner of this folder.
-RUN mkdir /media && chown node:node /media
+RUN mkdir media && chown node:node media
 USER node
 EXPOSE 3000
 # Migrations run before the start: a failed one stops the container, the old data is not touched.
