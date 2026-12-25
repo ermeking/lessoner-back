@@ -1,0 +1,26 @@
+# Термины для авторов и переводчиков. ky: null — решение за редактором-носителем языка.
+- key: variable
+  ru: переменная
+  ky: null
+  en: variable
+- key: function
+  ru: функция
+  ky: null
+  en: function
+- key: parameter
+  ru: параметр
+  ky: null
+  en: parameter
+  note: Имя в объявлении функции. Значение при вызове — «аргумент».
+- key: argument
+  ru: аргумент
+  ky: null
+  en: argument
+- key: string
+  ru: строка
+  ky: null
+  en: string
+- key: console
+  ru: консоль
+  ky: null
+  en: console

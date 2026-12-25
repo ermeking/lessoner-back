@@ -31,7 +31,7 @@ pnpm dev                      # API :3000, Swagger /api/docs, JSON /api/docs-jso
 pnpm test                     # юнит-тесты
 pnpm test:e2e                 # e2e (база edu_test)
 pnpm lint && pnpm typecheck
-pnpm content:import <путь>    # импорт контента (после API-10)
+pnpm content:import <путь>    # импорт контента (--course, --dry-run, --force)
 ```
 
 ## Главные правила
