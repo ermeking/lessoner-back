@@ -15,6 +15,8 @@ export const envSchema = z
       protocol: /^https?$/,
       error: 'APP_URL must be a full http(s) URL, e.g. http://localhost:3001',
     }),
+    // Lesson pictures: the import writes them, Caddy serves them at /media.
+    MEDIA_DIR: z.string().min(1).default('./media'),
     // Mail: the defaults point at mailpit from docker-compose (see .env.example).
     SMTP_HOST: z.string().min(1).optional(),
     SMTP_PORT: z.coerce.number().int().positive().default(1025),

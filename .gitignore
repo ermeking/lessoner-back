@@ -5,6 +5,9 @@ node_modules/
 dist/
 coverage/
 
+# lesson pictures copied by the import
+/media/
+
 # env
 .env
 .env.*.local
