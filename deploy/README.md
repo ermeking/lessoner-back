@@ -51,7 +51,13 @@ git clone https://github.com/ermeking/lessoner-back /tmp/lessoner-deploy
 
 Письма в этом режиме никуда не уходят, их показывает Mailpit: `ssh -L 8191:127.0.0.1:8191 root@сервер`, затем http://localhost:8191. Для настоящей почты впишите SMTP в `.env` и уберите `docker-compose.test-mail.yml` из `COMPOSE_FILE`.
 
-Прокси должен передавать `Host`, `X-Forwarded-Proto` и `X-Forwarded-For`.
+Если прокси на сервере — Caddy, домен подключает ещё одна команда. Она сохраняет старые настройки и возвращает их, если что-то пошло не так:
+
+```bash
+ssh root@сервер 'sh -s домен' < /tmp/lessoner-deploy/deploy/connect-caddy.sh
+```
+
+Любой другой прокси должен передавать `Host`, `X-Forwarded-Proto` и `X-Forwarded-For`.
 
 ## Уроки
 

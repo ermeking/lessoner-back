@@ -52,4 +52,25 @@ deploy "$1" "$2"
 [ "$before" = "$(cat /opt/lessoner/.env)" ] || fail ".env was changed"
 [ "$(sql "SELECT count(*) FROM \"User\" WHERE email = 'new@example.com'")" = 1 ] || fail "the data is lost"
 (cd /opt/lessoner && ./backup.sh) || fail "backup"
+say "the domain in the Caddy of the server"
+sudo apt-get install -y -q caddy > /dev/null
+connect() { sudo sh -s lessoner.localhost < "$HERE/connect-caddy.sh"; }
+other() { curl -sk --resolve other.localhost:443:127.0.0.1 https://other.localhost/; }
+# A file without braces belongs to one site: a second block breaks it, the script must step back.
+printf 'other.localhost\nrespond "other site"\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
+sudo systemctl restart caddy; sleep 3
+sudo cat /etc/caddy/Caddyfile > /tmp/caddyfile.old
+connect && fail "a broken file must stop the script"
+sudo cmp /etc/caddy/Caddyfile /tmp/caddyfile.old || fail "the old settings did not come back"
+[ "$(other)" = "other site" ] || fail "the other site is down after the step back"
+# An ordinary file.
+printf 'other.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
+sudo systemctl reload caddy; sleep 2
+connect || fail "connect"
+connect | grep -q 'already in the settings' || fail "the second run"
+[ "$(other)" = "other site" ] || fail "the other site is down"
+site() { curl -sk --resolve lessoner.localhost:443:127.0.0.1 "https://lessoner.localhost$1"; }
+site /ru | grep -q 'X-Forwarded-Proto: https' || fail "https is lost on the way to the site"
+site /ru | grep -q 'X-Forwarded-For: 127.0.0.1' || fail "the visitor's address is lost"
+
 say "all good"
