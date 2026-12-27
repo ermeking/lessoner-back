@@ -1,0 +1,13 @@
+slug: frontend
+icon: code
+position: 1
+courses: []           # курсы добавляются по мере готовности
+translations:
+  ru:
+    title: Frontend-разработка
+    description: |
+      Путь от первых строк кода до собственных веб-приложений на JavaScript.
+  en:
+    title: Frontend Development
+    description: |
+      The path from the first lines of code to web applications in JavaScript.

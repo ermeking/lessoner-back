@@ -1,0 +1,19 @@
+slug: example
+level: JUNIOR
+access: FREE
+price: 0
+translations:
+  ru:
+    title: Пример курса
+    shortDescription: Служебный курс со всеми элементами формата, образец для авторов.
+    description: |
+      Служебный курс: показывает все элементы формата и служит проверочным набором для импорта.
+
+      Ученикам он не публикуется.
+  en:
+    title: Example course
+    shortDescription: A service course with every element of the format, a sample for authors.
+    description: |
+      A service course: it shows every element of the format and is the test set for the import.
+
+      It is never published to students.
