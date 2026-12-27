@@ -101,7 +101,7 @@ if [ -n "$CONTENT_DIR" ]; then
   on_server "chmod -R a+rX $APP_DIR/content"
 fi
 # Written once: the password of the database must stay the same between updates.
-on_server "cd $APP_DIR && [ -f .env ] || (umask 077; cat > .env <<ENV
+on_server "cd $APP_DIR && [ -f .env ] || (umask 077; : > .env; chmod 600 .env; cat > .env <<ENV
 COMPOSE_FILE=docker-compose.prod.yml:docker-compose.behind-proxy.yml:docker-compose.test-mail.yml
 DOMAIN=$DOMAIN
 API_IMAGE=${API_IMAGE:-ghcr.io/ermeking/lessoner-back}

@@ -23,7 +23,7 @@ sql() { (cd /opt/lessoner && docker compose exec -T postgres psql -U edu -tAc "$
 
 say "first run"
 deploy "$1" "$2"
-[ "$(stat -c %a /opt/lessoner/.env)" = 600 ] || fail ".env is readable by others"
+[ "$(stat -c %a /opt/lessoner/.env)" = 600 ] || fail ".env is readable by others: $(stat -c %a /opt/lessoner/.env)"
 ss -ltn | awk '{print $4}' | grep -E ':(80|443)$' && fail "ports 80 and 443 must stay free"
 ss -ltn | grep 8190 | grep -q '127.0.0.1:8190' || fail "the port is not local"
 
