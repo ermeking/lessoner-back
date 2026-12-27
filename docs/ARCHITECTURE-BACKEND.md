@@ -113,6 +113,8 @@ cli/content-import ──▶ только prisma и common (запускаетс
 
 **Модуль `learning`** (сдачи, прогресс, подсказки, эталоны, кабинет) решений о доступе сам не принимает: загружает контекст урока через `AccessService.getLessonContext` и спрашивает `assertCanRead` / `assertCanSubmit` / `assertCanSeeSolution`. Его чистые правила (`learning.rules.ts`): завершение урока, допустимый уровень подсказки, процент прогресса, выбор урока для продолжения, лимит размера кода. Эндпоинты `learning` не принимают `?locale=` (кроме `dashboard`), поэтому «виден ли урок или задание» здесь решает русский оригинал: без опубликованного русского текста сущность скрыта и не блокирует порядок. Сдачи одного пользователя в одном уроке выполняются по одной (advisory-lock в транзакции), иначе два одновременных задания не увидели бы друг друга и урок остался бы незавершённым.
 
+**Модуль `admin-content`** (CRUD контента, порядок, переводы, дерево) зависит только от Prisma и `common`: решений о доступе учеников он не принимает, права проверяет `@Roles('REVIEWER', 'ADMIN')` на классах контроллеров. Контроллеров шесть: по одному на `tracks`, `courses`, `modules`, `lessons`, `exercises` и общий (`content/tree`, порядок, переводы любой сущности). Чистые правила — `admin-content.rules.ts`: переходы статуса перевода, цена и доступ курса (`resolveCoursePricing`), состав полей перевода по сущностям, проверка нового порядка. Ответы собираются функциями `toAdmin…Response` (у задания — с `solution` и `tests`); дерево контента собирает сам сервис. Переводы лежат в пяти разных таблицах, поэтому у каждой сущности свой небольшой адаптер (`translation-stores.ts`), а проверки и переходы — общие (`AdminTranslationsService`).
+
 ## 6. Каталог эндпоинтов v1
 
 Все пути начинаются с `/api/v1`. У каждого эндпоинта `operationId` вида `<модуль>_<действие>`: из него Kubb генерирует имена функций и хуков во фронтенде, поэтому менять `operationId` без согласования нельзя.
@@ -159,7 +161,7 @@ cli/content-import ──▶ только prisma и common (запускаетс
 
 ### Админка
 
-`<entity>` — одно из `tracks`, `courses`, `modules`, `lessons`, `exercises`.
+`<entity>` — одно из `tracks`, `courses`, `modules`, `lessons`, `exercises`. В `…/translations/:locale` то же значение приходит параметром пути `entity` (перечисление `ContentEntity`), в `PUT /admin/<parent>/:id/order` родитель — `courses` (упорядочивает модули), `modules` (уроки) или `lessons` (задания), перечисление `ReorderParent`.
 
 | Метод и путь | Доступ | operationId |
 |---|---|---|
@@ -179,6 +181,13 @@ cli/content-import ──▶ только prisma и common (запускаетс
 | `POST /admin/users/:id/block`, `/unblock` | ADMIN | `adminUsers_block`, `adminUsers_unblock` |
 | `POST /admin/users/:id/grants` | ADMIN | `adminUsers_grantCourse` |
 | `DELETE /admin/users/:id/grants/:grantId` | ADMIN | `adminUsers_revokeGrant` |
+
+Подробности админского API контента:
+
+- Списки `GET /admin/modules`, `/admin/lessons`, `/admin/exercises` принимают необязательный фильтр `?courseId=`, `?moduleId=`, `?lessonId=` и отдают элементы по порядку; пагинации нет, навигацию по структуре даёт `GET /admin/content/tree`.
+- `POST` отвечает 201 с созданным элементом, `PATCH` — 200 с элементом, `DELETE` и `PUT …/order` — 204. Новый элемент встаёт в конец родителя, порядок меняется только через `…/order` (тело `{ ids }` — все дети родителя, ровно по одному разу).
+- Занятый `slug` и ссылка в теле на несуществующего родителя — `VALIDATION_ERROR` с `details` (`{ field: 'slug', rule: 'unique' }`, `{ field: 'courseId', rule: 'notFound' }`); `NOT_FOUND` — только когда не найден `:id` из пути.
+- Переводы: `PUT` создаёт перевод как `DRAFT`, статус существующего не меняет; `GET` несуществующего — `NOT_FOUND`. Состав полей зависит от сущности (направление: `title`, `description`; курс: `title`, `shortDescription`, `description`; модуль: `title`; урок: `title`, `body`; задание: `title`, `statement` и ровно три `hints`), недостающее поле — `VALIDATION_ERROR` (`required`), лишнее — `notAllowed`.
 
 Когда задача добавляет или меняет эндпоинт, эта таблица обновляется в том же PR.
 
