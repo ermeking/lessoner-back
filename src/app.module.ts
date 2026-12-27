@@ -1,7 +1,13 @@
-import { Module } from '@nestjs/common';
+import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
+import { APP_GUARD } from '@nestjs/core';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import { LoggerModule } from 'nestjs-pino';
+import { RolesGuard } from './common/guards/roles.guard';
+import { SessionGuard } from './common/guards/session.guard';
+import { OriginMiddleware } from './common/middleware/origin.middleware';
 import { ConfigModule } from './config/config.module';
 import { PrismaModule } from './prisma/prisma.module';
+import { AuthModule } from './modules/auth/auth.module';
 import { HealthModule } from './modules/health/health.module';
 import { CatalogModule } from './modules/catalog/catalog.module';
 
@@ -15,16 +21,32 @@ import { CatalogModule } from './modules/catalog/catalog.module';
           process.env.NODE_ENV !== 'production'
             ? { target: 'pino-pretty' }
             : undefined,
+        // The session token travels in the cookie and in Set-Cookie: neither may reach the logs.
         redact: [
           'req.headers.cookie',
           'req.headers.authorization',
           'req.body.password',
+          'res.headers["set-cookie"]',
         ],
       },
     }),
+    // A loose ceiling for every endpoint (a class behind one school IP must not trip it);
+    // stricter limits are set per endpoint with @Throttle.
+    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
     PrismaModule,
+    AuthModule,
     HealthModule,
     CatalogModule,
   ],
+  providers: [
+    // Order matters: limits → session → roles (docs/ARCHITECTURE-BACKEND.md, section 4).
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
+    { provide: APP_GUARD, useClass: SessionGuard },
+    { provide: APP_GUARD, useClass: RolesGuard },
+  ],
 })
-export class AppModule {}
+export class AppModule implements NestModule {
+  configure(consumer: MiddlewareConsumer): void {
+    consumer.apply(OriginMiddleware).forRoutes('*path');
+  }
+}
