@@ -26,9 +26,12 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { Env } from '../../config/env.schema';
 import { AuthService } from './auth.service';
+import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { MeResponseDto, toMeResponse } from './dto/me-response.dto';
 import { RegisterDto } from './dto/register.dto';
+import { ResetPasswordDto } from './dto/reset-password.dto';
+import { TokenDto } from './dto/token.dto';
 import {
   SESSION_COOKIE,
   sessionClearCookieOptions,
@@ -144,6 +147,74 @@ export class AuthController {
   @ApiErrors('UNAUTHORIZED', 'USER_BLOCKED', 'RATE_LIMITED')
   async me(@CurrentUser() user: AuthUser): Promise<MeResponseDto> {
     return toMeResponse(await this.auth.me(user.id));
+  }
+
+  @Post('verify-email/send')
+  @Throttle(AUTH_THROTTLE)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'auth_sendVerifyEmail',
+    summary:
+      'Отправить письмо подтверждения email (если email ещё не подтверждён)',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors('UNAUTHORIZED', 'ORIGIN_FORBIDDEN', 'USER_BLOCKED', 'RATE_LIMITED')
+  async sendVerifyEmail(@CurrentUser() user: AuthUser): Promise<void> {
+    await this.auth.sendVerifyEmail(user.id);
+  }
+
+  @Post('verify-email')
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'auth_verifyEmail',
+    summary: 'Подтвердить email по токену из письма',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors(
+    'VALIDATION_ERROR',
+    'ORIGIN_FORBIDDEN',
+    'TOKEN_INVALID',
+    'RATE_LIMITED',
+  )
+  async verifyEmail(@Body() dto: TokenDto): Promise<void> {
+    await this.auth.verifyEmail(dto.token);
+  }
+
+  @Post('password/forgot')
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'auth_forgotPassword',
+    summary:
+      'Запросить письмо для сброса пароля. Всегда 204: ответ не раскрывает, есть ли такой email',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors('VALIDATION_ERROR', 'ORIGIN_FORBIDDEN', 'RATE_LIMITED')
+  forgotPassword(@Body() dto: ForgotPasswordDto): void {
+    this.auth.forgotPassword(dto.email);
+  }
+
+  @Post('password/reset')
+  @Public()
+  @Throttle(AUTH_THROTTLE)
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({
+    operationId: 'auth_resetPassword',
+    summary:
+      'Задать новый пароль по токену из письма; все сессии пользователя завершаются',
+  })
+  @ApiNoContentResponse()
+  @ApiErrors(
+    'VALIDATION_ERROR',
+    'ORIGIN_FORBIDDEN',
+    'TOKEN_INVALID',
+    'RATE_LIMITED',
+  )
+  async resetPassword(@Body() dto: ResetPasswordDto): Promise<void> {
+    await this.auth.resetPassword(dto.token, dto.password);
   }
 
   private clearCookie(res: Response): void {

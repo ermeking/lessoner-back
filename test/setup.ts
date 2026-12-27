@@ -4,12 +4,15 @@ import { Test } from '@nestjs/testing';
 import { ThrottlerStorage } from '@nestjs/throttler';
 import type { ThrottlerStorageService } from '@nestjs/throttler';
 import { AppModule } from '../src/app.module';
+import { BackgroundService } from '../src/common/background.service';
 import { configureApp } from '../src/configure-app';
 import type { Role } from '../src/generated/prisma/client.js';
 import { SESSION_COOKIE } from '../src/modules/auth/session.rules';
 import { SessionService } from '../src/modules/auth/session.service';
+import { MAIL_TRANSPORT } from '../src/modules/mail/mail.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createUser, type UserFixtureOptions } from './factories';
+import { FakeMailTransport } from './fake-mail-transport';
 
 /** Mutating requests must carry the site's own Origin; tests never skip that check. */
 export const ORIGIN = new URL(process.env.APP_URL!).origin;
@@ -20,7 +23,11 @@ export async function createTestApp(
   const moduleRef = await Test.createTestingModule({
     imports: [AppModule],
     controllers: options.controllers ?? [],
-  }).compile();
+  })
+    // Letters never leave the process in tests.
+    .overrideProvider(MAIL_TRANSPORT)
+    .useValue(new FakeMailTransport())
+    .compile();
   const app = moduleRef.createNestApplication();
   configureApp(app);
   await app.init();
@@ -39,9 +46,21 @@ function resetRateLimits(app: INestApplication): void {
   ).hitExpirations.clear();
 }
 
+/** Letters sent so far (the fake transport that replaces SMTP in tests). */
+export function mailbox(app: INestApplication): FakeMailTransport {
+  return app.get<FakeMailTransport>(MAIL_TRANSPORT);
+}
+
+/** Waits for work done after the response (letters), so assertions do not race with it. */
+export function settle(app: INestApplication): Promise<void> {
+  return app.get(BackgroundService).idle();
+}
+
 /** Empties every table except Prisma's migration history, and the rate-limit counters. */
 export async function resetDb(app: INestApplication): Promise<void> {
+  await settle(app);
   resetRateLimits(app);
+  mailbox(app).clear();
 
   const prisma = app.get(PrismaService);
   const tables = await prisma.$queryRaw<{ tablename: string }[]>`
