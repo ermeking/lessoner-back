@@ -1,4 +1,13 @@
-{$DOMAIN} {
+{
+	# Whose X-Forwarded-For to believe. By default nobody outside; behind another proxy, see
+	# docker-compose.behind-proxy.yml. "strict" takes the address the proxy itself saw, not a forged one.
+	servers {
+		trusted_proxies static {$TRUSTED_PROXIES:127.0.0.1/32}
+		trusted_proxies_strict
+	}
+}
+
+{$SITE_ADDRESS} {
 	encode zstd gzip
 
 	# "?" sets a header only when the site or the API has not set its own, stricter one.
@@ -15,7 +24,10 @@
 		@docs path /api/docs /api/docs/* /api/docs-json /api/docs-yaml
 		respond @docs 404
 
-		reverse_proxy api:3000
+		reverse_proxy api:3000 {
+			# One address, the visitor's: the API counts limits by it.
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 
 	# The name of a picture has the hash of its content, so it can be cached forever.

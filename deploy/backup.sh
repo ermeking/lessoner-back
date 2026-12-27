@@ -14,8 +14,8 @@ umask 077
 mkdir -p "$DIR"
 # Under a temporary name first: an interrupted dump must not look like a backup.
 trap 'rm -f "$FILE.tmp"' EXIT
-docker compose -f docker-compose.prod.yml exec -T postgres pg_dump -U edu -Fc edu > "$FILE.tmp"
-docker compose -f docker-compose.prod.yml exec -T postgres pg_restore --list < "$FILE.tmp" > /dev/null
+docker compose exec -T postgres pg_dump -U edu -Fc edu > "$FILE.tmp"
+docker compose exec -T postgres pg_restore --list < "$FILE.tmp" > /dev/null
 mv "$FILE.tmp" "$FILE"
 echo "$(date -u +%FT%TZ) saved $FILE ($(wc -c < "$FILE") bytes)"
 

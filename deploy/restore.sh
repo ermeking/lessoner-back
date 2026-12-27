@@ -8,7 +8,7 @@ FILE=${1:?usage: ./restore.sh <file.dump> --yes}
 }
 FILE=$(realpath "$FILE")
 cd "$(dirname "$0")"
-compose() { docker compose -f docker-compose.prod.yml "$@"; }
+compose() { docker compose "$@"; }
 
 # The file is checked before anything is deleted.
 compose exec -T postgres pg_restore --list < "$FILE" > /dev/null
