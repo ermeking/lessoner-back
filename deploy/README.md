@@ -21,7 +21,7 @@ mkdir -p /opt/edu && cd /opt/edu
 # скопировать сюда содержимое папки deploy/
 cp .env.example .env && chmod 600 .env
 nano .env                       # домен, пароль базы, SMTP
-alias dc='docker compose -f docker-compose.prod.yml'
+alias dc='docker compose'
 dc up -d --wait
 curl https://домен/api/v1/health   # {"status":"ok","db":"ok"}
 ```
@@ -35,6 +35,23 @@ dc exec postgres psql -U edu -c "UPDATE \"User\" SET role = 'ADMIN' WHERE email 
 ```
 
 `prisma db seed` на сервере не запускается: он создаёт демо-курсы.
+
+## Если на сервере уже есть другой сайт
+
+Порты 80 и 443 заняты, поэтому Lessoner слушает только `127.0.0.1:8190`, а наружу его выводит уже работающий прокси. Память контейнеров ограничена, чтобы не мешать соседям.
+
+Команда запускается на своём компьютере, с которого открыт SSH:
+
+```bash
+git clone https://github.com/ermeking/lessoner-back /tmp/lessoner-deploy
+/tmp/lessoner-deploy/deploy/remote-deploy.sh root@сервер домен
+```
+
+Скрипт сначала только смотрит на сервер и спрашивает разрешение. Он пишет в `/opt/lessoner` и не меняет чужие контейнеры и настройки прокси. Повторный запуск обновляет установку, `.env` при этом сохраняется.
+
+Письма в этом режиме никуда не уходят, их показывает Mailpit: `ssh -L 8191:127.0.0.1:8191 root@сервер`, затем http://localhost:8191. Для настоящей почты впишите SMTP в `.env` и уберите `docker-compose.test-mail.yml` из `COMPOSE_FILE`.
+
+Прокси должен передавать `Host`, `X-Forwarded-Proto` и `X-Forwarded-For`.
 
 ## Уроки
 

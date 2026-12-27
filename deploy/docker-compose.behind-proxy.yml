@@ -1,0 +1,19 @@
+# For a server where ports 80 and 443 belong to another proxy: added to docker-compose.prod.yml.
+# Nothing is open to the outside, the other proxy sends the domain to 127.0.0.1:8190.
+services:
+  caddy:
+    ports: !override
+      - "127.0.0.1:${PROXY_PORT:-8190}:80"
+    environment:
+      SITE_ADDRESS: ":80"
+      # The proxy of the server comes in through the gateway of the Docker network.
+      TRUSTED_PROXIES: private_ranges
+    mem_limit: 128m
+
+  # Limits protect the neighbours on the server.
+  web:
+    mem_limit: 512m
+  api:
+    mem_limit: 512m
+  postgres:
+    mem_limit: 384m

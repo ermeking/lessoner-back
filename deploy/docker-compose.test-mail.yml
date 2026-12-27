@@ -1,0 +1,8 @@
+# Until there is a real SMTP: letters are not sent, Mailpit shows them on 127.0.0.1:8191.
+services:
+  mailpit:
+    image: axllent/mailpit:latest
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${MAILPIT_PORT:-8191}:8025"
+    mem_limit: 64m

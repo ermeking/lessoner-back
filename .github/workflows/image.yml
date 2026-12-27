@@ -30,6 +30,8 @@ jobs:
           cache-to: type=gha,mode=max
       - name: Try the stack, the import, a backup and a restore
         run: ./deploy/smoke-test.sh "$IMAGE" "$GITHUB_SHA"
+      - name: Try the installation next to another site
+        run: ./deploy/smoke-test-server.sh "$IMAGE" "$GITHUB_SHA"
       - name: Publish
         if: github.ref == 'refs/heads/main'
         run: |
