@@ -26,6 +26,7 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { Env } from '../../config/env.schema';
 import { AuthService } from './auth.service';
+import { AUTH_THROTTLE } from './auth.throttle';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { MeResponseDto, toMeResponse } from './dto/me-response.dto';
@@ -37,11 +38,6 @@ import {
   sessionClearCookieOptions,
   sessionCookieOptions,
 } from './session.rules';
-
-// Endpoints that take credentials or send mail: 10 requests a minute from one IP
-// (docs/ARCHITECTURE-BACKEND.md, section 12). /auth/me and logout are not here on purpose:
-// the site calls them on every page load, and a school behind one IP would hit the limit.
-const AUTH_THROTTLE = { default: { limit: 10, ttl: 60_000 } };
 
 @ApiTags('auth')
 @Controller('auth')

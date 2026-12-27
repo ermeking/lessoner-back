@@ -187,7 +187,7 @@ cli/content-import ──▶ только prisma и common (запускаетс
 - **Сессия.** Случайный токен (32 байта, base64url) хранится в куке `sid`: httpOnly, Secure (в dev — без Secure), SameSite=Lax, срок 30 дней. В таблице `Session` лежит только SHA-256 хеш. Если с `lastUsedAt` прошло больше суток, срок продлевается.
 - **Выход.** `logout` удаляет текущую сессию, `logout-all` — все. Смена или сброс пароля удаляет остальные сессии, блокировка — все.
 - **Письма-токены.** `UserToken`: хеш токена, одноразовый; подтверждение email действует 24 часа, сброс пароля — 1 час. `password/forgot` всегда отвечает 204.
-- **Google.** Authorization code flow через `openid-client`, `state` лежит в куке на 10 минут, email от Google должен быть подтверждён. Существующий аккаунт с тем же email привязывается. Если его email не был подтверждён, он помечается подтверждённым, а `passwordHash` обнуляется: защита от захвата через заранее созданную регистрацию. Параметр `redirect` принимает только относительный путь.
+- **Google.** Authorization code flow через `openid-client` с PKCE (S256) и `nonce`; `state`, `nonce`, проверочная строка PKCE, `redirect` и язык лежат в куке `oauth_google` на 10 минут (httpOnly, путь `/api/v1/auth/google`), по завершении попытки кука удаляется. Email от Google должен быть подтверждён, иначе `OAUTH_FAILED`. Существующий аккаунт с тем же email привязывается. Если его email не был подтверждён, он помечается подтверждённым, `passwordHash` обнуляется, а все его сессии и неиспользованные токены писем удаляются: защита от захвата через заранее созданную регистрацию. Заблокированный пользователь не входит (`USER_BLOCKED`). Параметр `redirect` принимает только относительный путь. Результат callback — всегда редирект: успех на `APP_URL` + `redirect` с кукой `sid`, ошибка на `APP_URL/login?error=<код>`, отмена у Google на `/login`. `redirect_uri` в консоли Google: `<APP_URL>/api/v1/auth/google/callback`. Пока не заданы оба `GOOGLE_CLIENT_ID` и `GOOGLE_CLIENT_SECRET`, оба эндпоинта отвечают 404.
 - **Подтверждение email.** В v1 не обязательно для учёбы. В v2 оно станет условием покупки.
 
 ## 8. Данные
@@ -254,7 +254,7 @@ cli/content-import ──▶ только prisma и common (запускаетс
 | `APP_URL` | Публичный адрес сайта: проверка `Origin`, ссылки в письмах |
 | `MEDIA_DIR` | Куда импорт кладёт картинки |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASS`, `MAIL_FROM` | Отправка писем |
-| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Вход через Google |
+| `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Вход через Google; задаются только вместе, без них вход через Google выключен |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | Только для сида |
 
 Все переменные описаны в zod-схеме и в `.env.example`.

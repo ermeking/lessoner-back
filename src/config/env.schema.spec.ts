@@ -39,4 +39,21 @@ describe('validateEnv', () => {
       );
     },
   );
+
+  it('Google включается только парой GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET', () => {
+    expect(() => validateEnv({ ...base, GOOGLE_CLIENT_ID: 'id' })).toThrow(
+      /GOOGLE_CLIENT_SECRET.*together/,
+    );
+    expect(() => validateEnv({ ...base, GOOGLE_CLIENT_SECRET: 's' })).toThrow(
+      /GOOGLE_CLIENT_ID.*together/,
+    );
+    expect(
+      validateEnv({
+        ...base,
+        GOOGLE_CLIENT_ID: 'id',
+        GOOGLE_CLIENT_SECRET: 's',
+      }).GOOGLE_CLIENT_ID,
+    ).toBe('id');
+    expect(validateEnv(base).GOOGLE_CLIENT_ID).toBeUndefined();
+  });
 });
