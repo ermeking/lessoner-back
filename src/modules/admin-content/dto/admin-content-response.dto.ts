@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { pickAnyTitle } from '../../../common/translations';
 import type {
   Course,
   Exercise,
@@ -488,8 +489,6 @@ export interface TreeTranslation {
   title: string;
 }
 
-const TITLE_ORDER: Locale[] = ['ru', 'ky', 'en'];
-
 export function toTranslationStatuses(
   translations: readonly TreeTranslation[],
 ): TranslationStatusesResponseDto {
@@ -502,9 +501,5 @@ export function toTranslationStatuses(
 export function pickTreeTitle(
   translations: readonly TreeTranslation[],
 ): string | null {
-  for (const locale of TITLE_ORDER) {
-    const found = translations.find((t) => t.locale === locale);
-    if (found) return found.title;
-  }
-  return null;
+  return pickAnyTitle(translations);
 }

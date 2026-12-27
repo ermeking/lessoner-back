@@ -1,4 +1,4 @@
-import { pickTranslation, TranslationLike } from './translations';
+import { pickAnyTitle, pickTranslation, TranslationLike } from './translations';
 
 type T = TranslationLike & { title: string };
 
@@ -48,5 +48,26 @@ describe('pickTranslation', () => {
     expect(pickTranslation([t('ru', 'PUBLISHED')], 'ru')?.isFallback).toBe(
       false,
     );
+  });
+});
+
+describe('pickAnyTitle: подпись для админки', () => {
+  const titled = (locale: T['locale'], title: string) => ({ locale, title });
+
+  it('русское название, если оно есть, в любом статусе', () => {
+    expect(pickAnyTitle([titled('en', 'Hello'), titled('ru', 'Привет')])).toBe(
+      'Привет',
+    );
+  });
+
+  it('иначе первый имеющийся: кыргызский раньше английского', () => {
+    expect(pickAnyTitle([titled('en', 'Hello'), titled('ky', 'Салам')])).toBe(
+      'Салам',
+    );
+    expect(pickAnyTitle([titled('en', 'Hello')])).toBe('Hello');
+  });
+
+  it('без переводов — null', () => {
+    expect(pickAnyTitle([])).toBeNull();
   });
 });
