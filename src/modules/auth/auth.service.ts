@@ -1,28 +1,21 @@
 import { HttpStatus, Injectable } from '@nestjs/common';
-import argon2 from 'argon2';
 import { randomBytes } from 'node:crypto';
 import { AppException } from '../../common/app-exception';
 import { BackgroundService } from '../../common/background.service';
+import {
+  ME_SELECT,
+  type MeSource,
+  toMeSource,
+} from '../../common/dto/me-response.dto';
 import { ErrorCode } from '../../common/error-codes';
+import { hashPassword, verifyPassword } from '../../common/password';
 import { Prisma } from '../../generated/prisma/client.js';
 import { PrismaService } from '../../prisma/prisma.service';
-import { MailService } from '../mail/mail.service';
+import { type MailRecipient, MailService } from '../mail/mail.service';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
-import { MeSource } from './dto/me-response.dto';
 import { SessionService } from './session.service';
 import { TokensService } from './tokens.service';
-
-const ARGON2_OPTIONS = { type: argon2.argon2id } as const;
-
-const ME_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  locale: true,
-  emailVerifiedAt: true,
-} satisfies Prisma.UserSelect;
 
 export interface AuthResult {
   user: MeSource;
@@ -45,14 +38,16 @@ export class AuthService {
 
   async register(dto: RegisterDto, userAgent?: string): Promise<AuthResult> {
     const email = dto.email.toLowerCase();
-    const passwordHash = await argon2.hash(dto.password, ARGON2_OPTIONS);
+    const passwordHash = await hashPassword(dto.password);
 
     let user: MeSource;
     try {
-      user = await this.prisma.user.create({
-        data: { email, name: dto.name, locale: dto.locale, passwordHash },
-        select: ME_SELECT,
-      });
+      user = toMeSource(
+        await this.prisma.user.create({
+          data: { email, name: dto.name, locale: dto.locale, passwordHash },
+          select: ME_SELECT,
+        }),
+      );
     } catch (error) {
       // Two simultaneous registrations with one email: the unique index decides.
       if (
@@ -75,13 +70,13 @@ export class AuthService {
   async login(dto: LoginDto, userAgent?: string): Promise<AuthResult> {
     const found = await this.prisma.user.findUnique({
       where: { email: dto.email.toLowerCase() },
-      select: { ...ME_SELECT, passwordHash: true, blockedAt: true },
+      select: { ...ME_SELECT, blockedAt: true },
     });
 
     // Unknown email and a Google-only account (no password) go through the same
     // argon2 work as a wrong password: same response, comparable time.
     const hashToCheck = found?.passwordHash ?? (await this.getDummyHash());
-    const passwordOk = await argon2.verify(hashToCheck, dto.password);
+    const passwordOk = await verifyPassword(hashToCheck, dto.password);
     if (!found || !found.passwordHash || !passwordOk) {
       throw new AppException(
         ErrorCode.INVALID_CREDENTIALS,
@@ -96,16 +91,8 @@ export class AuthService {
     }
 
     const { token } = await this.sessions.create(found.id, userAgent);
-    // Pick the public fields explicitly: passwordHash must never travel further.
-    const user: MeSource = {
-      id: found.id,
-      name: found.name,
-      email: found.email,
-      role: found.role,
-      locale: found.locale,
-      emailVerifiedAt: found.emailVerifiedAt,
-    };
-    return { user, token };
+    // toMeSource drops the hash: it must never travel further.
+    return { user: toMeSource(found), token };
   }
 
   logout(sessionId: string): Promise<void> {
@@ -125,14 +112,20 @@ export class AuthService {
       // The session outlived its user; cannot happen with ON DELETE CASCADE, but fail closed.
       throw new AppException(ErrorCode.UNAUTHORIZED, HttpStatus.UNAUTHORIZED);
     }
-    return user;
+    return toMeSource(user);
   }
 
   /** For a signed-in user who asks for the letter again. Already verified: nothing to do. */
   async sendVerifyEmail(userId: string): Promise<void> {
     const user = await this.prisma.user.findUnique({
       where: { id: userId },
-      select: { ...ME_SELECT },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        locale: true,
+        emailVerifiedAt: true,
+      },
     });
     if (!user || user.emailVerifiedAt) return;
     await this.issueAndSendVerification(user);
@@ -156,7 +149,13 @@ export class AuthService {
     this.background.run('password-reset', async () => {
       const user = await this.prisma.user.findUnique({
         where: { email: email.toLowerCase() },
-        select: { ...ME_SELECT, blockedAt: true },
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          locale: true,
+          blockedAt: true,
+        },
       });
       if (!user || user.blockedAt) return;
       const token = await this.tokens.issue(user.id, 'PASSWORD_RESET');
@@ -167,7 +166,7 @@ export class AuthService {
   async resetPassword(token: string, password: string): Promise<void> {
     // Reject a bad link before spending argon2 time on it.
     await this.tokens.assertUsable(token, 'PASSWORD_RESET');
-    const passwordHash = await argon2.hash(password, ARGON2_OPTIONS);
+    const passwordHash = await hashPassword(password);
 
     await this.prisma.$transaction(async (tx) => {
       const userId = await this.tokens.consume(tx, token, 'PASSWORD_RESET');
@@ -180,16 +179,15 @@ export class AuthService {
     });
   }
 
-  private async issueAndSendVerification(user: MeSource): Promise<void> {
+  private async issueAndSendVerification(
+    user: MailRecipient & { id: string },
+  ): Promise<void> {
     const token = await this.tokens.issue(user.id, 'EMAIL_VERIFY');
     await this.mail.sendVerifyEmail(user, token);
   }
 
   private getDummyHash(): Promise<string> {
-    this.dummyHash ??= argon2.hash(
-      randomBytes(16).toString('hex'),
-      ARGON2_OPTIONS,
-    );
+    this.dummyHash ??= hashPassword(randomBytes(16).toString('hex'));
     return this.dummyHash;
   }
 }

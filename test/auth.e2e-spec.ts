@@ -8,11 +8,11 @@ import {
   CurrentUser,
   type AuthUser,
 } from '../src/common/decorators/current-user.decorator';
-import type { MeResponseDto } from '../src/modules/auth/dto/me-response.dto';
+import type { MeResponseDto } from '../src/common/dto/me-response.dto';
 import { SessionService } from '../src/modules/auth/session.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createUser } from './factories';
-import { createTestApp, loginAs, ORIGIN, resetDb } from './setup';
+import { createTestApp, loginAs, ORIGIN, resetDb, settle } from './setup';
 
 // Endpoints that exist only in tests, to check the guards on routes the app does not have yet.
 @Controller('test-guards')
@@ -55,6 +55,8 @@ describe('auth (e2e)', () => {
     await resetDb(app);
   });
   afterAll(async () => {
+    // Registration sends a letter in the background; do not close the app under it.
+    await settle(app);
     await app.close();
   });
 
@@ -87,6 +89,7 @@ describe('auth (e2e)', () => {
         role: 'STUDENT',
         locale: 'ky',
         emailVerified: false,
+        hasPassword: true,
       });
       const cookie = sessionCookie(registered).split(';')[0];
 

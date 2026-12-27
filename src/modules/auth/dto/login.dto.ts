@@ -1,7 +1,7 @@
 import { ApiProperty } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsEmail, IsString, MaxLength, MinLength } from 'class-validator';
-import { normalizeEmail } from './transforms';
+import { normalizeEmail } from '../../../common/dto/transforms';
 
 export class LoginDto {
   @ApiProperty({ format: 'email', maxLength: 254 })

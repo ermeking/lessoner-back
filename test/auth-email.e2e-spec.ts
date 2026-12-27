@@ -2,7 +2,7 @@ import { INestApplication } from '@nestjs/common';
 import { createHash } from 'node:crypto';
 import type { Server } from 'http';
 import request from 'supertest';
-import type { MeResponseDto } from '../src/modules/auth/dto/me-response.dto';
+import type { MeResponseDto } from '../src/common/dto/me-response.dto';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createUser } from './factories';
 import { FakeMailTransport, type SentMail } from './fake-mail-transport';

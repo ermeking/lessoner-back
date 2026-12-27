@@ -86,11 +86,4 @@ export class SessionService {
   async destroyAllForUser(userId: string): Promise<void> {
     await this.prisma.session.deleteMany({ where: { userId } });
   }
-
-  /** For password change: every session except the one the user is working in. */
-  async destroyOthers(userId: string, keepSessionId: string): Promise<void> {
-    await this.prisma.session.deleteMany({
-      where: { userId, id: { not: keepSessionId } },
-    });
-  }
 }

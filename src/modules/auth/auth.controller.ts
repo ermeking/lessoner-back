@@ -26,10 +26,10 @@ import {
 import { Public } from '../../common/decorators/public.decorator';
 import { Env } from '../../config/env.schema';
 import { AuthService } from './auth.service';
-import { AUTH_THROTTLE } from './auth.throttle';
+import { AUTH_THROTTLE } from '../../common/auth-throttle';
 import { ForgotPasswordDto } from './dto/forgot-password.dto';
 import { LoginDto } from './dto/login.dto';
-import { MeResponseDto, toMeResponse } from './dto/me-response.dto';
+import { MeResponseDto, toMeResponse } from '../../common/dto/me-response.dto';
 import { RegisterDto } from './dto/register.dto';
 import { ResetPasswordDto } from './dto/reset-password.dto';
 import { TokenDto } from './dto/token.dto';

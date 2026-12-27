@@ -8,7 +8,7 @@ import { ApiErrors } from '../../../common/decorators/api-errors.decorator';
 import { Public } from '../../../common/decorators/public.decorator';
 import { ErrorCode } from '../../../common/error-codes';
 import { Env } from '../../../config/env.schema';
-import { AUTH_THROTTLE } from '../auth.throttle';
+import { AUTH_THROTTLE } from '../../../common/auth-throttle';
 import { GoogleStartQueryDto } from '../dto/google-start-query.dto';
 import { SESSION_COOKIE, sessionCookieOptions } from '../session.rules';
 import {

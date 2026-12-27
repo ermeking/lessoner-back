@@ -8,7 +8,7 @@ import {
   MinLength,
 } from 'class-validator';
 import { Locale } from '../../../generated/prisma/client.js';
-import { normalizeEmail, trimString } from './transforms';
+import { normalizeEmail, trimString } from '../../../common/dto/transforms';
 
 export class RegisterDto {
   @ApiProperty({ minLength: 1, maxLength: 100, example: 'Айбек' })
