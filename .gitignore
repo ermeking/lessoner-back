@@ -28,3 +28,7 @@ src/generated/
 # os
 .DS_Store
 Thumbs.db
+
+# production settings and backups
+/deploy/.env
+/deploy/backups/

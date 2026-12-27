@@ -1,7 +1,9 @@
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common';
 import { APP_GUARD } from '@nestjs/core';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import type { Request } from 'express';
 import { LoggerModule } from 'nestjs-pino';
+import { isInternalRead } from './common/internal-request';
 import { RolesGuard } from './common/guards/roles.guard';
 import { SessionGuard } from './common/guards/session.guard';
 import { OriginMiddleware } from './common/middleware/origin.middleware';
@@ -40,7 +42,14 @@ import { UsersModule } from './modules/users/users.module';
     }),
     // A loose ceiling for every endpoint (a class behind one school IP must not trip it);
     // stricter limits are set per endpoint with @Throttle.
-    ThrottlerModule.forRoot([{ ttl: 60_000, limit: 300 }]),
+    ThrottlerModule.forRoot({
+      throttlers: [{ ttl: 60_000, limit: 300 }],
+      skipIf: (context) =>
+        isInternalRead(
+          context.switchToHttp().getRequest<Request>(),
+          process.env.NODE_ENV === 'production',
+        ),
+    }),
     PrismaModule,
     AuthModule,
     HealthModule,
