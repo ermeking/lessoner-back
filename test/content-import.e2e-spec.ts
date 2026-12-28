@@ -1,5 +1,6 @@
+import { createHash } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { cp, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { cp, mkdtemp, readFile, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { INestApplication } from '@nestjs/common';
@@ -229,6 +230,30 @@ describe('Импорт контента (e2e)', () => {
     expect(after.course).toMatchObject({ access: 'PAID', price: 100 });
     expect(after.lesson.isPreview).toBe(true);
     expect(after.exercise.solution).toContain('b + a');
+  });
+
+  it('у заданий на JavaScript хеш не зависит от среды запуска', async () => {
+    await run();
+    const { starterCode, solution, tests, contentHash } =
+      await prisma.exercise.findFirstOrThrow({ where: { slug: 'sum' } });
+    // The formula of the first version: otherwise published exercises would look changed.
+    const entries = Object.entries({ solution, starterCode, tests });
+    expect(contentHash).toBe(
+      createHash('sha256').update(JSON.stringify(entries)).digest('hex'),
+    );
+  });
+
+  it('задание на SQL сохраняется со своей средой запуска', async () => {
+    const dir = `${COURSE}/${SUM}`;
+    await writeFile(at(`${dir}/exercise.yaml`), 'runtime: sql\n');
+    await rename(at(`${dir}/starter.js`), at(`${dir}/starter.sql`));
+    await rm(at(`${dir}/solution.js`));
+    await writeFile(at(`${dir}/solution.sql`), 'SELECT 1;\n');
+    await run();
+    expect(
+      await prisma.exercise.findFirstOrThrow({ where: { slug: 'sum' } }),
+    ).toMatchObject({ runtime: 'SQL', solution: 'SELECT 1;\n' });
+    expect((await run()).updated).toEqual([]);
   });
 
   it('ошибка в одном файле отменяет импорт, в сообщении путь к файлу', async () => {
