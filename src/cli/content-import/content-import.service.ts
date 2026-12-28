@@ -315,7 +315,11 @@ export class ContentImportService {
     const { tx, report, force } = ctx;
     const label = `${lessonLabel}/${exercise.slug}`;
     const { slug, position, code } = exercise;
-    const hash = contentHash(code);
+    // JS exercises were imported before there were runtimes: their hashes must stay the same.
+    const hash = contentHash({
+      ...code,
+      runtime: code.runtime === 'JS' ? undefined : code.runtime,
+    });
     const existing = await tx.exercise.findUnique({
       where: { lessonId_slug: { lessonId, slug } },
       include: { translations: storedTranslation },

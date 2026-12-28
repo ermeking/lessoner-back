@@ -2,7 +2,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { parse as parseYaml } from 'yaml';
 import type { z } from 'zod';
-import type { Locale } from '../../generated/prisma/client.js';
+import type { Locale, Runtime } from '../../generated/prisma/client.js';
 import { SLUG_MAX } from '../../modules/admin-content/dto/fields';
 import { mediaFileName, rewriteAssetLinks } from './content-import.rules';
 import {
@@ -20,7 +20,12 @@ export type Translations<T> = Partial<Record<Locale, T>>;
 export interface ExerciseContent {
   slug: string;
   position: number;
-  code: { starterCode: string; solution: string; tests: string };
+  code: {
+    runtime: Runtime;
+    starterCode: string;
+    solution: string;
+    tests: string;
+  };
   translations: Translations<{
     title: string;
     statement: string;
@@ -80,6 +85,11 @@ export class ContentValidationError extends Error {
 }
 
 const LOCALES: Locale[] = ['ru', 'ky', 'en'];
+/** The runtime in `exercise.yaml` is also the extension of the student's files. */
+const RUNTIMES = { js: 'JS', sql: 'SQL' } as const satisfies Record<
+  string,
+  Runtime
+>;
 const LOCALE_FILES = LOCALES.map((locale) => `${locale}.md`);
 const NUMBERED = /^(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
 const IMAGE = /^[\w.-]+\.(?:png|jpe?g|webp|gif|svg)$/i;
@@ -274,12 +284,18 @@ class ContentReader {
   }
 
   private readExercise({ dir, slug, position }: NumberedDir): ExerciseContent {
+    const settings = this.readYaml(
+      path.join(dir, 'exercise.yaml'),
+      exerciseSchema,
+    );
+    const extension = settings?.runtime ?? 'js';
+    const starter = `starter.${extension}`;
+    const solution = `solution.${extension}`;
     this.checkEntries(
       dir,
-      ['exercise.yaml', 'starter.js', 'solution.js', 'tests.js', 'ru.md'],
+      ['exercise.yaml', starter, solution, 'tests.js', 'ru.md'],
       LOCALE_FILES,
     );
-    this.readYaml(path.join(dir, 'exercise.yaml'), exerciseSchema);
     const translations: ExerciseContent['translations'] = {};
     for (const locale of LOCALES) {
       const file = path.join(dir, `${locale}.md`);
@@ -290,8 +306,9 @@ class ContentReader {
       slug,
       position,
       code: {
-        starterCode: this.readCode(path.join(dir, 'starter.js'), true),
-        solution: this.readCode(path.join(dir, 'solution.js')),
+        runtime: RUNTIMES[extension],
+        starterCode: this.readCode(path.join(dir, starter), true),
+        solution: this.readCode(path.join(dir, solution)),
         tests: this.readCode(path.join(dir, 'tests.js')),
       },
       translations,

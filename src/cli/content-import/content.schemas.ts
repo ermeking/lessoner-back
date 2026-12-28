@@ -52,7 +52,9 @@ export const lessonSchema = z.strictObject({
   minutes: z.int().min(1).max(600),
 });
 
-export const exerciseSchema = z.strictObject({ runtime: z.literal('js') });
+export const exerciseSchema = z.strictObject({
+  runtime: z.enum(['js', 'sql']),
+});
 
 export const lessonFrontmatter = z.strictObject({ title: text(200) });
 

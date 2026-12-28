@@ -183,6 +183,30 @@ describe('readContentPackage', () => {
     });
   });
 
+  describe('задание на SQL', () => {
+    beforeEach(() => {
+      write(`${SUM}/exercise.yaml`, 'runtime: sql\n');
+      write(`${SUM}/starter.sql`, '');
+      write(`${SUM}/solution.sql`, 'SELECT 1;\n');
+    });
+
+    it('читает файлы .sql', () => {
+      rmSync(at(`${SUM}/starter.js`));
+      rmSync(at(`${SUM}/solution.js`));
+      const [course] = readContentPackage(root).courses;
+      const exercise = course.modules[0].lessons[1].exercises[1];
+      expect(exercise.code).toMatchObject({
+        runtime: 'SQL',
+        starterCode: '',
+        solution: 'SELECT 1;\n',
+      });
+    });
+
+    it('файлы .js в нём лишние', () => {
+      expect(() => readContentPackage(root)).toThrow(/starter\.js/);
+    });
+  });
+
   it('собирает все ошибки сразу', () => {
     write(`${LESSON}/lesson.yaml`, 'a: [1');
     rmSync(at(`${SUM}/tests.js`));
