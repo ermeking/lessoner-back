@@ -10,6 +10,10 @@ import {
   ContentImportService,
   type ImportOptions,
 } from '../src/cli/content-import/content-import.service';
+import {
+  ContentPublishService,
+  NothingToPublishError,
+} from '../src/cli/content-publish/content-publish.service';
 import { PrismaService } from '../src/prisma/prisma.service';
 import { createTestApp, resetDb } from './setup';
 
@@ -324,5 +328,79 @@ describe('Импорт контента (e2e)', () => {
     });
     expect(lesson).toMatchObject({ position: 1, module: { slug: 'more' } });
     expect(report.orphans).toEqual([]);
+  });
+
+  describe('публикация курса', () => {
+    const publisher = () => new ContentPublishService(prisma);
+
+    it('публикует тексты на проверке, курс и направление', async () => {
+      await run();
+      const report = await publisher().publish('js-basics', 'ru');
+
+      expect(report.translations).toBeGreaterThan(5);
+      expect(report.tracks).toEqual(['frontend']);
+      await request(app.getHttpServer())
+        .get('/api/v1/catalog/courses/js-basics?locale=ru')
+        .expect(200);
+      const waiting = await prisma.lessonTranslation.count({
+        where: { locale: 'ru', status: { not: 'PUBLISHED' } },
+      });
+      expect(waiting).toBe(0);
+    });
+
+    it('не трогает другие языки, черновики и другие курсы', async () => {
+      await run();
+      await service.import(FIXTURE, { course: 'example' });
+      const draft = await prisma.exerciseTranslation.findFirstOrThrow({
+        where: {
+          locale: 'ru',
+          exercise: { lesson: { course: { slug: 'js-basics' } } },
+        },
+      });
+      await prisma.exerciseTranslation.update({
+        where: { id: draft.id },
+        data: { status: 'DRAFT' },
+      });
+      await publisher().publish('js-basics', 'ru');
+
+      const status = async (id: string) =>
+        (await prisma.exerciseTranslation.findUniqueOrThrow({ where: { id } }))
+          .status;
+      expect(await status(draft.id)).toBe('DRAFT');
+      expect(
+        await prisma.lessonTranslation.count({
+          where: { locale: 'en', status: 'PUBLISHED' },
+        }),
+      ).toBe(0);
+      const other = await prisma.course.findUniqueOrThrow({
+        where: { slug: 'example' },
+      });
+      expect(other.isPublished).toBe(false);
+    });
+
+    it('повторный запуск ничего не меняет', async () => {
+      await run();
+      await publisher().publish('js-basics', 'ru');
+      expect(await publisher().publish('js-basics', 'ru')).toEqual({
+        translations: 0,
+        tracks: [],
+      });
+    });
+
+    it('без готового русского текста не публикует ничего', async () => {
+      await run();
+      await prisma.courseTranslation.updateMany({ data: { status: 'DRAFT' } });
+      await expect(publisher().publish('js-basics', 'ru')).rejects.toThrow(
+        NothingToPublishError,
+      );
+      await expect(publisher().publish('nope', 'ru')).rejects.toThrow(
+        NothingToPublishError,
+      );
+      expect(
+        await prisma.lessonTranslation.count({
+          where: { status: 'PUBLISHED' },
+        }),
+      ).toBe(0);
+    });
   });
 });
