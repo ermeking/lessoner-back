@@ -67,7 +67,11 @@ dc run --rm -v /opt/edu/lessoner-content:/content:ro api node dist/src/cli/main.
 dc run --rm -v /opt/edu/lessoner-content:/content:ro api node dist/src/cli/main.js /content
 ```
 
-Импортированные тексты ждут публикации в админке, раздел «На проверке».
+Импортированные тексты ждут публикации в админке, раздел «На проверке». Опубликовать весь курс сразу:
+
+```bash
+dc exec api node dist/src/cli/main.js publish intro-to-programming
+```
 
 ## Обновление
 
