@@ -308,4 +308,4 @@ cli/content-import ──▶ только prisma и common (запускаетс
 |---|---|
 | v2 | Модуль `payments` (модель `Payment`, вебхуки провайдера, выдача `AccessGrant` с источником `PURCHASE`), модуль `quizzes` (квизы, тест на уровень, тесты на пропуск, поле `LessonProgress.skipped`), обязательное подтверждение email перед покупкой |
 | v3 | Модуль `projects` (`Project`, `ProjectSubmission`, проверка через GitHub API), режим собеседования (`Exercise.isInterview`, `timeLimitSec` уже в схеме) |
-| Позже | Модуль `assistant` (AI-помощник на базе Akylai), новые значения `Runtime` (уже есть `JS` и `SQL`, оба выполняются в браузере) и серверная песочница |
+| Позже | Модуль `assistant` (AI-помощник на базе Akylai), новые значения `Runtime` (уже есть `JS`, `SQL` и `PYTHON`, все выполняются в браузере) и серверная песочница |

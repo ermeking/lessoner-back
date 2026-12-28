@@ -207,6 +207,23 @@ describe('readContentPackage', () => {
     });
   });
 
+  it('в задании на Python все файлы .py, тесты тоже', () => {
+    rmSync(at(SUM), { recursive: true });
+    cpSync(at(`${EXERCISES}/01-hello`), at(SUM), { recursive: true });
+    for (const name of ['starter', 'solution', 'tests']) {
+      rmSync(at(`${SUM}/${name}.js`));
+      write(`${SUM}/${name}.py`, `# ${name}\n`);
+    }
+    write(`${SUM}/exercise.yaml`, 'runtime: python\n');
+    const [course] = readContentPackage(root).courses;
+    expect(course.modules[0].lessons[1].exercises[1].code).toEqual({
+      runtime: 'PYTHON',
+      starterCode: '# starter\n',
+      solution: '# solution\n',
+      tests: '# tests\n',
+    });
+  });
+
   it('собирает все ошибки сразу', () => {
     write(`${LESSON}/lesson.yaml`, 'a: [1');
     rmSync(at(`${SUM}/tests.js`));

@@ -85,10 +85,14 @@ export class ContentValidationError extends Error {
 }
 
 const LOCALES: Locale[] = ['ru', 'ky', 'en'];
-/** The runtime in `exercise.yaml` is also the extension of the student's files. */
-const RUNTIMES = { js: 'JS', sql: 'SQL' } as const satisfies Record<
+/** By `runtime` of `exercise.yaml`. SQL is checked by tests in JavaScript, Python by tests in Python. */
+const RUNTIMES = {
+  js: { runtime: 'JS', extension: 'js', tests: 'tests.js' },
+  sql: { runtime: 'SQL', extension: 'sql', tests: 'tests.js' },
+  python: { runtime: 'PYTHON', extension: 'py', tests: 'tests.py' },
+} as const satisfies Record<
   string,
-  Runtime
+  { runtime: Runtime; extension: string; tests: string }
 >;
 const LOCALE_FILES = LOCALES.map((locale) => `${locale}.md`);
 const NUMBERED = /^(\d{2})-([a-z0-9]+(?:-[a-z0-9]+)*)$/;
@@ -288,12 +292,12 @@ class ContentReader {
       path.join(dir, 'exercise.yaml'),
       exerciseSchema,
     );
-    const extension = settings?.runtime ?? 'js';
+    const { runtime, extension, tests } = RUNTIMES[settings?.runtime ?? 'js'];
     const starter = `starter.${extension}`;
     const solution = `solution.${extension}`;
     this.checkEntries(
       dir,
-      ['exercise.yaml', starter, solution, 'tests.js', 'ru.md'],
+      ['exercise.yaml', starter, solution, tests, 'ru.md'],
       LOCALE_FILES,
     );
     const translations: ExerciseContent['translations'] = {};
@@ -306,10 +310,10 @@ class ContentReader {
       slug,
       position,
       code: {
-        runtime: RUNTIMES[extension],
+        runtime,
         starterCode: this.readCode(path.join(dir, starter), true),
         solution: this.readCode(path.join(dir, solution)),
-        tests: this.readCode(path.join(dir, 'tests.js')),
+        tests: this.readCode(path.join(dir, tests)),
       },
       translations,
     };
