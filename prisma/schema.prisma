@@ -48,6 +48,7 @@ enum TranslationStatus {
 enum Runtime {
   JS
   SQL
+  PYTHON
 }
 
 enum TokenType {
