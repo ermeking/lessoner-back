@@ -25,22 +25,26 @@ YAML
 export COMPOSE_FILE=docker-compose.prod.yml:docker-compose.override.yml
 finish() {
   code=$?
-  [ $code -eq 0 ] || { docker compose logs --tail 60; say "who holds the ports"; ports; }
+  [ $code -eq 0 ] || { docker compose logs --tail 60; ports; }
   docker compose down -v
   exit $code
 }
 trap finish EXIT
-ports() { sudo ss -tunap | grep -E ':(80|443) ' || echo "nobody"; }
+ports() { sudo ss -tulnp | grep -E ':(80|443) ' || echo "nobody listens on 80 and 443"; }
 say() { echo "── $*"; }
 fail() { echo "FAILED: $*"; exit 1; }
 sql() { docker compose exec -T postgres psql -U edu -tAc "$1"; }
 code() { curl -sk -o /dev/null -w '%{http_code}' "$@"; }
 SITE=https://localhost
 
-say "ports before the start"
-ports
 say "start"
-docker compose up -d --wait --wait-timeout 180
+# On GitHub's machines Docker sometimes finds port 443 taken with nobody listening on it: one more
+# try, and if the port is really held, the list above the error names the holder.
+docker compose up -d --wait --wait-timeout 180 || {
+  ports
+  sleep 15
+  docker compose up -d --wait --wait-timeout 180
+}
 for _ in $(seq 30); do [ "$(code $SITE/api/v1/health)" = 200 ] && break; sleep 1; done
 curl -sk $SITE/api/v1/health | grep -q '"db":"ok"' || fail "health"
 curl -sk $SITE/ | grep -q 'X-Forwarded-Proto: https' || fail "the site is not behind the proxy"
