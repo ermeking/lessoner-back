@@ -21,10 +21,14 @@ deploy() {
 }
 sql() { (cd /opt/lessoner && docker compose exec -T postgres psql -U edu -tAc "$1"); }
 
+# GitHub's machine may have a listener of its own (127.0.0.2:443): only new ones count.
+web_ports() { ss -ltn | awk '{print $4}' | grep -E ':(80|443)$' | sort; }
+ports_before=$(web_ports || true)
+
 say "first run"
 deploy "$1" "$2"
 [ "$(stat -c %a /opt/lessoner/.env)" = 600 ] || fail ".env is readable by others: $(stat -c %a /opt/lessoner/.env)"
-ss -ltn | awk '{print $4}' | grep -E ':(80|443)$' && fail "ports 80 and 443 must stay free"
+[ "$(web_ports || true)" = "$ports_before" ] || fail "ports 80 and 443 must stay free"
 ss -ltn | grep 8190 | grep -q '127.0.0.1:8190' || fail "the port is not local"
 
 say "limits behind the proxy"
@@ -57,14 +61,14 @@ sudo apt-get install -y -q caddy > /dev/null
 connect() { sudo sh -s lessoner.localhost < "$HERE/connect-caddy.sh"; }
 other() { curl -sk --resolve other.localhost:443:127.0.0.1 https://other.localhost/; }
 # A file without braces belongs to one site: a second block breaks it, the script must step back.
-printf 'other.localhost\nrespond "other site"\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
+printf 'other.localhost\nbind 127.0.0.1\nrespond "other site"\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
 sudo systemctl restart caddy; sleep 3
 sudo cat /etc/caddy/Caddyfile > /tmp/caddyfile.old
 connect && fail "a broken file must stop the script"
 sudo cmp /etc/caddy/Caddyfile /tmp/caddyfile.old || fail "the old settings did not come back"
 [ "$(other)" = "other site" ] || fail "the other site is down after the step back"
 # An ordinary file.
-printf 'other.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
+printf '{\n\tdefault_bind 127.0.0.1\n}\nother.localhost {\n\trespond "other site"\n}\n' | sudo tee /etc/caddy/Caddyfile > /dev/null
 sudo systemctl reload caddy; sleep 2
 connect || fail "connect"
 connect | grep -q 'already in the settings' || fail "the second run"
