@@ -6,7 +6,7 @@ import type { MeResponseDto } from '../src/common/dto/me-response.dto';
 import { SESSION_COOKIE } from '../src/modules/auth/session.rules';
 import { SessionService } from '../src/modules/auth/session.service';
 import { PrismaService } from '../src/prisma/prisma.service';
-import { createUser } from './factories';
+import { createCourseWithLessons, createUser } from './factories';
 import { createTestApp, loginAs, ORIGIN, resetDb, settle } from './setup';
 
 const PASSWORD = 'Passw0rd!';
@@ -479,6 +479,93 @@ describe('users: профиль и смена пароля (e2e)', () => {
       const res = await attempt().expect(429);
 
       expect(errorOf(res).code).toBe('RATE_LIMITED');
+    });
+  });
+
+  describe('POST /users/me/delete', () => {
+    const deleteMe = (cookie?: string) => {
+      const req = request(server)
+        .post('/api/v1/users/me/delete')
+        .set('Origin', ORIGIN);
+      return cookie ? req.set('Cookie', cookie) : req;
+    };
+    const exists = async (id: string) =>
+      (await prisma.user.count({ where: { id } })) === 1;
+
+    it('гость получает 401 UNAUTHORIZED', async () => {
+      const res = await deleteMe().send({}).expect(401);
+      expect(errorOf(res).code).toBe('UNAUTHORIZED');
+    });
+
+    it('удаляет аккаунт с прогрессом и сдачами, чужие данные остаются', async () => {
+      const { lessons, exercises } = await createCourseWithLessons(app);
+      const { user, cookie } = await loginAs(app, 'STUDENT', {
+        password: PASSWORD,
+      });
+      const other = await loginAs(app, 'STUDENT');
+      for (const userId of [user.id, other.user.id]) {
+        await prisma.lessonProgress.create({
+          data: { userId, lessonId: lessons[0].id },
+        });
+        await prisma.submission.create({
+          data: {
+            userId,
+            exerciseId: exercises[0].id,
+            code: 'x',
+            passed: true,
+            testsPassed: 1,
+            testsTotal: 1,
+          },
+        });
+      }
+
+      const res = await deleteMe(cookie)
+        .send({ currentPassword: PASSWORD })
+        .expect(204);
+
+      expect(String(res.headers['set-cookie'])).toMatch(/^sid=;/);
+      expect(await exists(user.id)).toBe(false);
+      await meRequest(cookie).expect(401);
+      await login(user.email, PASSWORD).expect(401);
+      expect(await prisma.submission.findMany()).toMatchObject([
+        { userId: other.user.id },
+      ]);
+      expect(await prisma.lessonProgress.findMany()).toMatchObject([
+        { userId: other.user.id },
+      ]);
+      await meOf(other.cookie);
+    });
+
+    it('неверный или пропущенный пароль даёт 401 INVALID_CREDENTIALS, аккаунт остаётся', async () => {
+      const { user, cookie } = await loginAs(app, 'STUDENT', {
+        password: PASSWORD,
+      });
+      for (const body of [{ currentPassword: 'WrongPassw0rd' }, {}]) {
+        const res = await deleteMe(cookie).send(body).expect(401);
+        expect(errorOf(res).code).toBe('INVALID_CREDENTIALS');
+      }
+      expect(await exists(user.id)).toBe(true);
+    });
+
+    it('пользователь без пароля (вход через Google) удаляется без него', async () => {
+      const { user, cookie } = await loginAs(app, 'STUDENT');
+      await prisma.user.update({
+        where: { id: user.id },
+        data: { passwordHash: null },
+      });
+      await deleteMe(cookie).send({}).expect(204);
+      expect(await exists(user.id)).toBe(false);
+    });
+
+    it('администратор получает 403 FORBIDDEN', async () => {
+      const { user, cookie } = await loginAs(app, 'ADMIN', {
+        password: PASSWORD,
+      });
+      const res = await deleteMe(cookie)
+        .send({ currentPassword: PASSWORD })
+        .expect(403);
+      expect(errorOf(res).code).toBe('FORBIDDEN');
+      expect(await exists(user.id)).toBe(true);
     });
   });
 });

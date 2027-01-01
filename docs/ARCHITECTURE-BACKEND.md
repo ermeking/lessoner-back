@@ -146,6 +146,7 @@ cli/content-import ──▶ только prisma и common (запускаетс
 | `GET /auth/google/callback` | публичный | `auth_googleCallback` (редирект) |
 | `PATCH /users/me` | вход | `users_updateMe` |
 | `POST /users/me/password` | вход | `users_changePassword` |
+| `POST /users/me/delete` | вход, кроме `ADMIN` | `users_deleteMe` |
 
 ### Каталог и учёба
 
