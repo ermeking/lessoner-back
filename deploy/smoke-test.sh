@@ -25,17 +25,20 @@ YAML
 export COMPOSE_FILE=docker-compose.prod.yml:docker-compose.override.yml
 finish() {
   code=$?
-  [ $code -eq 0 ] || docker compose logs --tail 60
+  [ $code -eq 0 ] || { docker compose logs --tail 60; say "who holds the ports"; ports; }
   docker compose down -v
   exit $code
 }
 trap finish EXIT
+ports() { sudo ss -tunap | grep -E ':(80|443) ' || echo "nobody"; }
 say() { echo "── $*"; }
 fail() { echo "FAILED: $*"; exit 1; }
 sql() { docker compose exec -T postgres psql -U edu -tAc "$1"; }
 code() { curl -sk -o /dev/null -w '%{http_code}' "$@"; }
 SITE=https://localhost
 
+say "ports before the start"
+ports
 say "start"
 docker compose up -d --wait --wait-timeout 180
 for _ in $(seq 30); do [ "$(code $SITE/api/v1/health)" = 200 ] && break; sleep 1; done
