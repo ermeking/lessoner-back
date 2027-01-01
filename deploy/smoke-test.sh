@@ -17,8 +17,11 @@ SMTP_HOST=smtp.invalid
 MAIL_FROM="Test <test@example.com>"
 BACKUP_UPLOAD_CMD='cp "\$1" $WORK/uploaded.dump'
 ENV
+# A program of GitHub's machine sometimes listens on 127.0.0.2:443, so not on all addresses.
 cat > docker-compose.override.yml <<YAML
 services:
+  caddy:
+    ports: !override ["127.0.0.1:80:80", "127.0.0.1:443:443"]
   web:
     environment: { WHOAMI_PORT_NUMBER: "3000" }
 YAML
@@ -38,13 +41,7 @@ code() { curl -sk -o /dev/null -w '%{http_code}' "$@"; }
 SITE=https://localhost
 
 say "start"
-# On GitHub's machines Docker sometimes finds port 443 taken with nobody listening on it: one more
-# try, and if the port is really held, the list above the error names the holder.
-docker compose up -d --wait --wait-timeout 180 || {
-  ports
-  sleep 15
-  docker compose up -d --wait --wait-timeout 180
-}
+docker compose up -d --wait --wait-timeout 180
 for _ in $(seq 30); do [ "$(code $SITE/api/v1/health)" = 200 ] && break; sleep 1; done
 curl -sk $SITE/api/v1/health | grep -q '"db":"ok"' || fail "health"
 curl -sk $SITE/ | grep -q 'X-Forwarded-Proto: https' || fail "the site is not behind the proxy"
