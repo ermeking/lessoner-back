@@ -85,11 +85,12 @@ export class ContentValidationError extends Error {
 }
 
 const LOCALES: Locale[] = ['ru', 'ky', 'en'];
-/** By `runtime` of `exercise.yaml`. SQL is checked by tests in JavaScript, Python by tests in Python. */
+/** By `runtime` of `exercise.yaml`. SQL and text are checked by tests in JavaScript, Python by tests in Python. */
 const RUNTIMES = {
   js: { runtime: 'JS', extension: 'js', tests: 'tests.js' },
   sql: { runtime: 'SQL', extension: 'sql', tests: 'tests.js' },
   python: { runtime: 'PYTHON', extension: 'py', tests: 'tests.py' },
+  text: { runtime: 'TEXT', extension: 'txt', tests: 'tests.js' },
 } as const satisfies Record<
   string,
   { runtime: Runtime; extension: string; tests: string }
