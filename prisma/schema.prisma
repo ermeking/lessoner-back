@@ -49,6 +49,7 @@ enum Runtime {
   JS
   SQL
   PYTHON
+  TEXT
 }
 
 enum TokenType {

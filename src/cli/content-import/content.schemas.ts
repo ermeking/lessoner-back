@@ -53,7 +53,7 @@ export const lessonSchema = z.strictObject({
 });
 
 export const exerciseSchema = z.strictObject({
-  runtime: z.enum(['js', 'sql', 'python']),
+  runtime: z.enum(['js', 'sql', 'python', 'text']),
 });
 
 export const lessonFrontmatter = z.strictObject({ title: text(200) });

@@ -224,6 +224,20 @@ describe('readContentPackage', () => {
     });
   });
 
+  it('в текстовом задании листы .txt, а тесты на JavaScript', () => {
+    rmSync(at(`${SUM}/starter.js`));
+    rmSync(at(`${SUM}/solution.js`));
+    write(`${SUM}/exercise.yaml`, 'runtime: text\n');
+    write(`${SUM}/starter.txt`, 'I {} a student.\n');
+    write(`${SUM}/solution.txt`, 'I {am} a student.\n');
+    const [course] = readContentPackage(root).courses;
+    expect(course.modules[0].lessons[1].exercises[1].code).toMatchObject({
+      runtime: 'TEXT',
+      starterCode: 'I {} a student.\n',
+      solution: 'I {am} a student.\n',
+    });
+  });
+
   it('собирает все ошибки сразу', () => {
     write(`${LESSON}/lesson.yaml`, 'a: [1');
     rmSync(at(`${SUM}/tests.js`));
